@@ -1,0 +1,17 @@
+{
+  "name": "figma-agent-handoff-toolkit",
+  "owner": {
+    "name": "Jarrad"
+  },
+  "metadata": {
+    "description": "Figma to code handoff for coding agents: the handoff-to-code skill."
+  },
+  "plugins": [
+    {
+      "name": "handoff-toolkit",
+      "source": "./",
+      "version": "1.0.0",
+      "description": "Build code from a Figma Design Handoff export: the handoff-to-code skill."
+    }
+  ]
+}

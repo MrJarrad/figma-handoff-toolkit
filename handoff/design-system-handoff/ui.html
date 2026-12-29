@@ -1,0 +1,428 @@
+<!doctype html>
+<html>
+<head>
+  <script>
+    try { window.localStorage.getItem('x') } catch (error) {
+      const store = new Map()
+      Object.defineProperty(window, 'localStorage', { value: {
+        getItem: (key) => store.has(key) ? store.get(key) : null,
+        setItem: (key, value) => store.set(key, String(value)),
+        removeItem: (key) => store.delete(key),
+        clear: () => store.clear(),
+        key: (index) => Array.from(store.keys())[index] || null,
+        get length() { return store.size },
+      }})
+    }
+  </script>
+  <style>
+    html, body { margin: 0; padding: 0; height: auto; min-height: 0; font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 11px; line-height: 16px; }
+    #plugin-root { height: auto; }
+    body { display: block; font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 11px; line-height: 16px; color: var(--figma-color-text); background: var(--figma-color-bg); }
+    .toolbar { display: flex; gap: 6px; align-items: center; padding: 10px 12px; }
+    .toolbar-spacer { flex: 1; }
+    .result-meta { display: none; padding: 0 12px 6px; font-size: 11px; color: var(--figma-color-text-secondary); }
+    .code-block { width: 100%; box-sizing: border-box; font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 11px; line-height: 16px; background: var(--figma-color-bg-secondary); color: var(--figma-color-text); border: 1px solid var(--figma-color-border); border-radius: 4px; padding: 8px; white-space: pre-wrap; word-break: break-word; overflow-y: auto; max-height: 620px; resize: vertical; tab-size: 2; margin: 0; }
+    .status { min-height: 24px; padding: 0 12px 8px; font-size: 11px; line-height: 16px; color: var(--figma-color-text-secondary); }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center;
+      height: 24px; padding: 0 8px; border-radius: 4px;
+      font-family: inherit; font-size: 11px; font-weight: 500; line-height: 24px;
+      cursor: pointer; border: none; white-space: nowrap;
+    }
+    .btn-primary {
+      background: var(--figma-color-bg-brand); color: var(--figma-color-text-onbrand);
+    }
+    .btn-primary:hover:not(:disabled) { background: var(--figma-color-bg-brand-hover); }
+    .btn-primary:disabled {
+      background: var(--figma-color-bg-disabled); color: var(--figma-color-text-disabled);
+      cursor: default;
+    }
+    .btn-secondary {
+      background: transparent; color: var(--figma-color-text);
+      border: 1px solid var(--figma-color-border);
+    }
+    .btn-secondary:hover:not(:disabled) { background: var(--figma-color-bg-hover); }
+    .btn-secondary:disabled {
+      color: var(--figma-color-text-disabled); border-color: var(--figma-color-border-disabled);
+      cursor: default;
+    }
+    .toolbar-check {
+      display: flex; align-items: center; gap: 4px;
+      font-size: 11px; color: var(--figma-color-text-secondary);
+      cursor: pointer; user-select: none; flex-shrink: 0;
+    }
+    .toolbar-check input[type=checkbox] {
+      margin: 0; cursor: pointer; width: 14px; height: 14px;
+      appearance: none; border: 1px solid var(--figma-color-border-strong, var(--figma-color-border)); border-radius: 3px; background: var(--figma-color-bg); vertical-align: middle;
+    }
+    .toolbar-check input[type=checkbox]:checked {
+      background: var(--figma-color-bg-brand); border-color: var(--figma-color-bg-brand);
+      background-image: url('data:image/svg+xml;utf8,<svg viewBox="0 0 12 12" xmlns="http://www.w3.org/2000/svg"><path d="M 2 6 L 5 9 L 10 3" stroke="white" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>');
+      background-size: 10px; background-repeat: no-repeat; background-position: center;
+    }
+    .toolbar-check input[type=checkbox]:focus-visible {
+      outline: 2px solid var(--figma-color-border-selected); outline-offset: 1px;
+    }
+  </style>
+</head>
+<body>
+  <div id="plugin-root">
+    <div class="toolbar">
+      <button class="btn btn-primary" id="action-handoff" type="submit">Generate handoff</button>
+      <span class="toolbar-spacer"></span>
+      <button class="btn btn-secondary" id="export-btn" disabled>Export</button>
+    </div>
+    <div class="result-meta" id="result-meta"></div>
+    <div id="output-group" style="display:none; padding: 0 12px 8px;">
+      <pre class="code-block" id="output"></pre>
+    </div>
+    <div class="status" id="status"></div>
+  </div>
+  <script>
+    let lastReportedHeight = 0
+    let resizeRaf = 0
+    let latestData = null
+    let markdownText = ''
+    let jsonText = ''
+    let downloadFileName = 'design-system-handoff'
+    let activeRunId = 0
+    let hasFreshResult = false
+
+    function reportHeight() {
+      const root = document.getElementById('plugin-root')
+      if (!root) return
+      const height = Math.ceil(root.getBoundingClientRect().height)
+      if (height && height !== lastReportedHeight) {
+        lastReportedHeight = height
+        parent.postMessage({ pluginMessage: { type: 'resize', height } }, '*')
+      }
+    }
+    const pluginRoot = document.getElementById('plugin-root')
+    if (pluginRoot && typeof ResizeObserver !== 'undefined') {
+      new ResizeObserver(() => {
+        if (resizeRaf) cancelAnimationFrame(resizeRaf)
+        resizeRaf = requestAnimationFrame(reportHeight)
+      }).observe(pluginRoot)
+    }
+
+    function singleModeValue(variable, modeId) {
+      const mode = variable.modes.find((item) => item.modeId === modeId)
+      if (!mode) return null
+      const value = mode.alias && mode.alias.status === 'resolved' ? mode.alias.terminalValue : mode.raw
+      if (value === undefined) return null
+      const serialized = JSON.stringify(value)
+      return serialized === undefined ? null : serialized
+    }
+
+    function variableGroupOverview(lines, groups, depth) {
+      groups.forEach((group) => {
+        lines.push('  '.repeat(depth) + '- ' + group.name + ': ' + group.directVariableCount + ' direct / ' + group.totalDescendantVariableCount + ' total; ' + (group.variableTypes.join(', ') || 'none'))
+        variableGroupOverview(lines, group.children, depth + 1)
+      })
+    }
+
+    function styleGroupOverview(lines, groups, depth) {
+      groups.forEach((group) => {
+        lines.push('  '.repeat(depth) + '- ' + group.name + ': ' + group.directStyleCount + ' direct / ' + group.totalDescendantStyleCount + ' total')
+        styleGroupOverview(lines, group.children, depth + 1)
+      })
+    }
+
+    function consumerText(consumers) {
+      return consumers.map((item) => item.pageName + ' / ' + item.nodeName + ' (`' + item.pageId + '` / `' + item.nodeId + '`, ' + item.occurrenceCount + ')').join('; ')
+    }
+
+    function changeDetails(lines, label, changes) {
+      const sections = [
+        ['Added', changes.added], ['Removed', changes.removed], ['Renamed', changes.renamed],
+        ['Value changed', changes.valueChanged], ['Alias retargeted', changes.aliasRetargeted],
+      ]
+      sections.forEach(([name, items]) => {
+        if (!items.length) return
+        lines.push('- ' + label + ' ' + name.toLowerCase() + ': ' + items.map((item) => {
+          if (name === 'Renamed') return '`' + item.previousName + '` -> `' + item.name + '` (' + item.identity + ')'
+          return '`' + item.name + '` (' + item.identity + ')'
+        }).join(', '))
+      })
+    }
+
+    function markdown(data) {
+      const lines = [
+        '# Design system handoff', '',
+        '- Document: ' + data.documentName,
+        '- Figma pages: ' + data.figma.pageCount,
+        '- Schema: `' + data.schema + '` v' + data.schemaVersion,
+        '- Schema change: ' + data.schemaChangeNote,
+        '- Contract: `' + data.artifact.contract + '`; lane: `' + data.artifact.lane + '`',
+        '- Generated: ' + data.generatedAt,
+        '- Artifact: `' + data.artifactFilename + '.md` and `' + data.artifactFilename + '.json`',
+        '- Design-system state fingerprint: `' + data.fingerprint.designSystemStateHash + '`',
+        '- Artifact content hash: `' + data.contentHash + '`',
+        '- Companion Design Handoff expected/last-known hash: `' + (data.compatibility.companion.expectedLastKnownContentHash || 'unavailable') + '`',
+      ]
+      lines.push('', '## Baseline stamp', '', data.changes.baseline.available ? '- Previous successful export: ' + data.changes.baseline.generatedAt + '; fingerprint `' + data.changes.baseline.designSystemStateHash + '`.' : '- No previous successful snapshot baseline.', '- This stamp reports plugin export history only; it does not claim downstream consumption.')
+      lines.push('', '## Overview', '', '- Collections: ' + data.counts.collections + '; variables: ' + data.counts.variables + '; styles: ' + data.counts.styles)
+      if (data.collections.length) {
+        lines.push('', '### Collections, modes, and groups')
+        data.collections.forEach((collection) => {
+          const types = Array.from(new Set(collection.variables.map((variable) => variable.type)))
+          const onlyMode = collection.modeMapping.length === 1 ? collection.modeMapping[0] : null
+          lines.push('', '**' + collection.name + '**',
+            '- Modes: ' + collection.modeMapping.map((mode) => mode.modeName + ' (`' + mode.modeId + '`; family ' + (mode.family || 'unresolved') + '; width ' + (mode.widthPx === null ? 'unresolved' : mode.widthPx + 'px') + '; layout ' + (mode.layoutVariant || 'none') + '; responsive ' + mode.isResponsiveLayout + '; theme ' + (mode.theme || 'none') + '; ' + mode.source + '/' + mode.confidence + ')').join(' -> '),
+            '- Variables: ' + collection.variables.length + '; types: ' + (types.join(', ') || 'none'),
+            '- Extension: ' + (collection.isExtension ? 'parent `' + collection.parentVariableCollectionId + '`; root `' + collection.rootVariableCollectionId + '`' : 'no'),
+             '- Groups:' + (collection.groups.length ? '' : ' none'))
+          if (onlyMode) {
+            const values = collection.variables.map((variable) => {
+              const value = singleModeValue(variable, onlyMode.modeId)
+              return value === null ? null : '`' + variable.name + '` = `' + value + '`'
+            }).filter(Boolean)
+            if (values.length) lines.push('- Single-mode values for ' + onlyMode.modeName + ' (`' + onlyMode.modeId + '`): ' + values.join('; '))
+          }
+          variableGroupOverview(lines, collection.groups, 1)
+        })
+      }
+      const styleCount = Object.values(data.styles).reduce((sum, items) => sum + items.length, 0)
+      const labels = { PAINT: 'Paint', TEXT: 'Text', EFFECT: 'Effect', GRID: 'Grid' }
+      if (styleCount) {
+        lines.push('', '### Style groups')
+        data.styleSummaries.forEach((summary) => {
+          if (!summary.styleCount) return
+          lines.push('', '**' + labels[summary.type] + '**: ' + summary.styleCount)
+          styleGroupOverview(lines, summary.groups, 0)
+        })
+      }
+      lines.push('', '## Policies', '',
+        '- Naming v' + data.naming.policy.version + ': normalize the slash path, drop leading `core`, then a leading segment equal to the collection family/name, then adjacent semantic duplication; format WEB kebab, Android snake, and iOS camel; non-empty manual syntax wins unchanged. Example: collection `color` + `color/background/default/primary` -> `--background-default-primary`.',
+        '- Units v' + data.units.policy.version + ': opacity and explicit percentages infer one scale per semantic cohort. Classified FLOAT modes carry build cells; blur remains px and grid counts remain unitless. Aliases inherit terminal semantics.',
+        '- Type ramp v' + data.policies.typeRamp.version + ': text styles preserve exact values and bindings while exposing contextual font-size, line-height, and letter-spacing builds.',
+        '- Expressions v' + data.expressions.policy.version + ': `COMPOSE_COLOR` resolves to live CSS variable references plus an eight-digit hexadecimal fallback.',
+        '- Modes v' + data.mode.policy.version + ': `layout` sm/md/lg/xl modes and flush/sidebar-main variants are responsive layouts, never themes; every mode in `color`, including `light` and `dark`, is published as a theme.',
+        '- Responsive v' + data.policies.responsive.version + ': gap mode values remain samples; a CSS clamp is recommended only when endpoint interpolation fits every sample within ' + data.policies.responsive.fitToleranceRem + 'rem.',
+        '- Fingerprint v' + data.fingerprint.policy.version + ': SHA-256 over UTF-8 canonical variable/style state; recursively sorted object keys; stable identity is key with ID fallback; names are values; volatile export and usage data excluded.')
+
+      const fluidRules = []
+      data.collections.forEach((collection) => collection.variables.forEach((variable) => {
+        if (!variable.responsiveBehavior) return
+        variable.responsiveBehavior.rules.forEach((rule) => {
+          const detail = rule.strategy === 'fluid-clamp' ? rule.css : rule.strategy === 'fixed' ? rule.minRem + 'rem' : rule.strategy
+          fluidRules.push('- `' + variable.name + '` / ' + rule.layoutVariant + ': ' + detail)
+        })
+      }))
+      if (fluidRules.length) lines.push('', '## Responsive gap rules', '', ...fluidRules)
+      const breakpointLines = data.breakpoints.entries.map((item) => '- ' + item.family + ' / ' + item.layoutVariant + ': ' + item.widthPx + 'px (`' + item.modeName + '`, ' + item.source + '/' + item.confidence + ')')
+      if (breakpointLines.length) lines.push('', '## Breakpoints', '', ...breakpointLines)
+
+      lines.push('', '## Changes', '')
+      if (!data.changes.baseline.available) lines.push('- No previous successful snapshot baseline.')
+      else lines.push('- Baseline: ' + data.changes.baseline.generatedAt + '; fingerprint `' + data.changes.baseline.designSystemStateHash + '`')
+      lines.push('- Summary: ' + data.changes.summary.added + ' added; ' + data.changes.summary.removed + ' removed; ' + data.changes.summary.renamed + ' renamed; ' + data.changes.summary.codeNameChanged + ' code names changed; ' + data.changes.summary.valueChanged + ' value changed; ' + data.changes.summary.aliasRetargeted + ' alias retargeted; ' + (data.changes.summary.policyChanged || 0) + ' policy changed; ' + (data.changes.summary.descriptionChanged || 0) + ' description changed.')
+      if (data.changes.policyChanges && data.changes.policyChanges.length) {
+        data.changes.policyChanges.forEach(function(pc) { lines.push('- Policy **' + pc.field + '** changed: v' + pc.before + ' → v' + pc.after) })
+      }
+      if (data.changes.descriptionChanges && data.changes.descriptionChanges.length) {
+        lines.push('- Description changed: ' + data.changes.descriptionChanges.map(function(dc) { return '`' + dc.name + '`' }).join(', '))
+      }
+      if (data.changes.variables.codeNameChanged.length) lines.push('- Variable code name changed (`NAME-CHANGED`): ' + data.changes.variables.codeNameChanged.map((item) => '`' + item.name + '` (' + item.identity + ')').join(', '))
+      changeDetails(lines, 'Variables', data.changes.variables)
+      changeDetails(lines, 'Styles', data.changes.styles)
+
+      lines.push('', '## Raw style properties', '')
+      Object.entries(data.styles).forEach(([type, styles]) => styles.forEach((style) => {
+        const raw = style.rawStyleProperties.filter((item) => item.classification === 'raw')
+        const bound = style.rawStyleProperties.filter((item) => item.classification === 'variable-bound')
+        const rawPaths = raw.slice(0, 12).map((item) => item.path || '(root)')
+        const boundPaths = bound.slice(0, 12).map((item) => (item.path || '(root)') + ' -> ' + item.variableId)
+        lines.push('- ' + labels[type] + ' `' + style.name + '`: raw ' + raw.length + (raw.length ? ' [' + rawPaths.join(', ') + (raw.length > rawPaths.length ? ', +' + (raw.length - rawPaths.length) + ' more' : '') + ']' : '') + '; variable-bound ' + bound.length + (bound.length ? ' [' + boundPaths.join(', ') + (bound.length > boundPaths.length ? ', +' + (bound.length - boundPaths.length) + ' more' : '') + ']' : ''))
+      }))
+      if (!styleCount) lines.push('- None.')
+
+      lines.push('', '## Usage highlights', '',
+        '- Direct bindings: ' + data.globalUsage.totals.directBindingOccurrences + ' occurrences / ' + data.globalUsage.totals.directBindingUniqueConsumerNodes + ' unique nodes / ' + data.globalUsage.totals.directBindingPageCount + ' pages',
+        '- Variable dependency references: ' + data.globalUsage.totals.dependencyReferences,
+        '- Style-definition bindings: ' + data.globalUsage.totals.styleDefinitionBindings,
+        '- Style-mediated consumers: ' + data.globalUsage.totals.styleMediatedUniqueConsumerNodes + ' unique nodes / ' + data.globalUsage.totals.styleMediatedPageCount + ' pages',
+        '- Pages traversed: ' + data.globalUsage.totals.pagesTraversed)
+      data.collections.forEach((collection) => collection.variables.forEach((variable) => {
+        const usage = variable.usage
+        const consumed = usage.directBindingOccurrences || usage.styleMediatedUniqueConsumerNodes || usage.dependencyReferences || usage.styleDefinitionBindings
+        if (consumed) lines.push('- Variable `' + variable.name + '`: direct ' + usage.directBindingOccurrences + '; dependencies ' + usage.dependencyReferences + '; style bindings ' + usage.styleDefinitionBindings + '; top consumers: ' + (consumerText(usage.topConsumers) || 'none'))
+      }))
+      Object.values(data.styles).forEach((styles) => styles.forEach((style) => {
+        if (style.consumerCount) lines.push('- Style `' + style.name + '`: ' + style.consumerCount + ' nodes / ' + style.consumerPageCount + ' pages; top consumers: ' + consumerText(style.topConsumers))
+      }))
+      if (data.specs) {
+        lines.push('', '## Specs', '')
+        data.specs.forEach((spec) => lines.push('### ' + spec.name + ' #' + spec.id, '', spec.markdown !== null ? spec.markdown : '_Spec content unavailable: figma.spec.getContent is not present in this file._', ''))
+      }
+      if (data.builtReference) {
+        lines.push('', '## Built reference', '', 'Code layers and other non-design node kinds. Listed for context; not read as design.', '')
+        data.builtReference.forEach((item) => lines.push('- **' + item.name + '** (' + item.type + ') #' + item.id))
+      }
+      lines.push('', '_Exhaustive variable, style, value, alias, raw-property, and usage records are in the JSON artifact._')
+      return lines.join('\n')
+    }
+
+    function renderOutput() {
+      markdownText = markdown(latestData)
+      jsonText = JSON.stringify(latestData, null, 2)
+      document.getElementById('output').textContent = markdownText
+      document.getElementById('output-group').style.display = ''
+      document.getElementById('export-btn').removeAttribute('disabled')
+      const collections = latestData.collections.length
+      const variables = latestData.collections.reduce((sum, collection) => sum + collection.variables.length, 0)
+      const styles = Object.values(latestData.styles).reduce((sum, items) => sum + items.length, 0)
+      const meta = document.getElementById('result-meta')
+      meta.textContent = collections + ' collections · ' + variables + ' variables · ' + styles + ' styles'
+      meta.style.display = ''
+      // Download filename uses timestamp suffix so files don't overwrite in Downloads
+      const ts = latestData.generatedAt ? latestData.generatedAt.replace(/\.\d+Z$/, 'Z').replace(/[:.]/g, '-').replace(/T/, '-').replace(/Z$/, '') : Date.now()
+      downloadFileName = latestData.artifactFilename + '-' + ts
+    }
+
+    document.getElementById('action-handoff').addEventListener('click', () => {
+      activeRunId += 1
+      hasFreshResult = false
+      const button = document.getElementById('action-handoff')
+      const exportButton = document.getElementById('export-btn')
+      button.setAttribute('disabled', '')
+      button.textContent = 'Generating…'
+      exportButton.setAttribute('disabled', '')
+      latestData = null
+      markdownText = ''
+      jsonText = ''
+      document.getElementById('status').textContent = 'Reading variables and styles…'
+      parent.postMessage({ pluginMessage: { type: 'resize', height: 76 } }, '*')
+      const runId = activeRunId
+      setTimeout(() => parent.postMessage({ pluginMessage: { type: 'scan', runId } }, '*'), 0)
+    })
+
+    function crc32(bytes) {
+      let crc = 0xFFFFFFFF
+      for (const byte of bytes) {
+        crc ^= byte
+        for (let bit = 0; bit < 8; bit += 1) crc = (crc >>> 1) ^ (0xEDB88320 & -(crc & 1))
+      }
+      return (crc ^ 0xFFFFFFFF) >>> 0
+    }
+
+    function writeUint16(view, offset, value) {
+      view.setUint16(offset, value, true)
+    }
+
+    function writeUint32(view, offset, value) {
+      view.setUint32(offset, value, true)
+    }
+
+    function zipFiles(files) {
+      const encoder = new TextEncoder()
+      const dosEpochDate = 0x0021
+      const entries = files.map((file) => {
+        const name = encoder.encode(file.name)
+        const content = encoder.encode(file.content)
+        return { name, content, crc: crc32(content), localOffset: 0 }
+      })
+      const localSize = entries.reduce((size, entry) => size + 30 + entry.name.length + entry.content.length, 0)
+      const centralSize = entries.reduce((size, entry) => size + 46 + entry.name.length, 0)
+      const bytes = new Uint8Array(localSize + centralSize + 22)
+      const view = new DataView(bytes.buffer)
+      let offset = 0
+
+      for (const entry of entries) {
+        entry.localOffset = offset
+        writeUint32(view, offset, 0x04034B50)
+        writeUint16(view, offset + 4, 20)
+        writeUint16(view, offset + 6, 0x0800)
+        writeUint16(view, offset + 8, 0)
+        writeUint16(view, offset + 12, dosEpochDate)
+        writeUint32(view, offset + 14, entry.crc)
+        writeUint32(view, offset + 18, entry.content.length)
+        writeUint32(view, offset + 22, entry.content.length)
+        writeUint16(view, offset + 26, entry.name.length)
+        bytes.set(entry.name, offset + 30)
+        bytes.set(entry.content, offset + 30 + entry.name.length)
+        offset += 30 + entry.name.length + entry.content.length
+      }
+
+      const centralOffset = offset
+      for (const entry of entries) {
+        writeUint32(view, offset, 0x02014B50)
+        writeUint16(view, offset + 4, 20)
+        writeUint16(view, offset + 6, 20)
+        writeUint16(view, offset + 8, 0x0800)
+        writeUint16(view, offset + 10, 0)
+        writeUint16(view, offset + 14, dosEpochDate)
+        writeUint32(view, offset + 16, entry.crc)
+        writeUint32(view, offset + 20, entry.content.length)
+        writeUint32(view, offset + 24, entry.content.length)
+        writeUint16(view, offset + 28, entry.name.length)
+        writeUint32(view, offset + 42, entry.localOffset)
+        bytes.set(entry.name, offset + 46)
+        offset += 46 + entry.name.length
+      }
+
+      writeUint32(view, offset, 0x06054B50)
+      writeUint16(view, offset + 8, entries.length)
+      writeUint16(view, offset + 10, entries.length)
+      writeUint32(view, offset + 12, centralSize)
+      writeUint32(view, offset + 16, centralOffset)
+      return bytes
+    }
+
+    function downloadZip() {
+      const bytes = zipFiles([
+        { name: downloadFileName + '.md', content: markdownText },
+        { name: downloadFileName + '.json', content: jsonText },
+      ])
+      const blob = new Blob([bytes], { type: 'application/zip' })
+      const url = URL.createObjectURL(blob)
+      const link = document.createElement('a')
+      link.href = url
+      link.download = downloadFileName + '.zip'
+      document.body.appendChild(link)
+      link.click()
+      document.body.removeChild(link)
+      URL.revokeObjectURL(url)
+    }
+
+    document.getElementById('export-btn').addEventListener('click', () => {
+      if (!hasFreshResult) return
+      downloadZip()
+      const button = document.getElementById('export-btn')
+      button.textContent = 'ZIP exported!'
+      setTimeout(() => { button.textContent = 'Export' }, 1500)
+    })
+
+    window.onmessage = (event) => {
+      const message = event.data && event.data.pluginMessage
+      if (!message) return
+      if (message.type === 'result') {
+        if (message.runId !== activeRunId) return
+        latestData = message.data
+        const button = document.getElementById('action-handoff')
+        button.removeAttribute('disabled')
+        button.textContent = 'Generate handoff'
+        document.getElementById('status').textContent = ''
+        renderOutput()
+        hasFreshResult = true
+      }
+      if (message.type === 'status' && message.status === 'error') {
+        if (message.runId !== activeRunId) return
+        const button = document.getElementById('action-handoff')
+        button.removeAttribute('disabled')
+        button.textContent = 'Generate handoff'
+        document.getElementById('export-btn').setAttribute('disabled', '')
+        document.getElementById('status').textContent = message.message
+      }
+      if (message.type === 'progress') {
+        if (message.runId !== activeRunId) return
+        document.getElementById('status').textContent = 'Scanning page ' + message.current + ' of ' + message.total + ': ' + message.pageName
+      }
+      if (message.type === 'status' && message.status === 'scanning' && message.message) {
+        if (message.runId !== activeRunId) return
+        document.getElementById('status').textContent = message.message
+      }
+    }
+  </script>
+</body>
+</html>

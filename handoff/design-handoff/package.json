@@ -1,0 +1,21 @@
+{
+  "name": "design-handoff-dev",
+  "version": "0.2.0",
+  "description": "Design handoff — local dev build of the Figma library plugin (id dc3ab240-0835-4446-958a-66d242c837b3)",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "watch": "node build.mjs --watch",
+    "typecheck": "tsc --noEmit",
+    "test": "node test/min-max-size-bindings.test.mjs && node test/companion-not-stale.test.mjs && node test/screenshots-per-frame.test.mjs && node test/mixed-text-decoration.test.mjs && node test/specs-and-built-reference.test.mjs && node test/grid-gap-pairing.test.mjs && node test/component-properties.test.mjs && node test/placed-instances.test.mjs"
+  },
+  "devDependencies": {
+    "@figma/plugin-typings": "^1.100.0",
+    "esbuild": "^0.24.0",
+    "typescript": "^5.6.0"
+  },
+  "allowScripts": {
+    "esbuild@0.24.2": true
+  }
+}

@@ -1,0 +1,293 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://handoff-css/schema/config.schema.json",
+  "title": "handoff-css config",
+  "description": "Every house policy handoff-css applies. Nothing in src/ carries a default for these: a consumer states them here, or the generator refuses to run.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "paths", "exclude", "color", "motion", "aspect", "layout", "modes", "themes", "tailwind", "responsive", "viewport", "aliases", "styles", "report", "header"],
+  "properties": {
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind"],
+      "description": "Where the design system is authored. Optional: absent reads as `figma`. Only `figma` has a reader today (a Design Handoff export); any other kind stops the run with `SOURCE_READER_NOT_BUILT` before a file is read.",
+      "properties": {
+        "kind": {
+          "enum": ["figma", "tokens-code", "storybook", "other"],
+          "description": "The kind of source. `other` needs a `label`."
+        },
+        "label": { "type": "string", "description": "What findings and docs call the source. Defaults: Figma, Design tokens (code), Storybook; `other` has no default." }
+      }
+    },
+    "schema": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "versions"],
+      "properties": {
+        "name": { "type": "string", "description": "The export's own `schema` field. Any other value is a hard failure." },
+        "versions": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "string" },
+          "description": "Every `schemaVersion` this consumer has read and vendored. A superseded schema usually still parses, so it is rejected rather than accepted silently."
+        }
+      }
+    },
+    "paths": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["input", "out", "theme", "report", "handAuthored", "exclusions"],
+      "properties": {
+        "input": {
+          "type": ["string", "array"],
+          "items": { "type": "string" },
+          "minItems": 1,
+          "description": "The vendored Design System Handoff export (.json, or the plugin's .zip). A design system split across source files lists one export per file; they are joined by variable key."
+        },
+        "out": { "type": "string", "description": "The token stylesheet." },
+        "theme": { "type": "string", "description": "The Tailwind `@theme` bridge." },
+        "styles": { "type": "string", "description": "The style-class stylesheet (P21, schema 12+). Optional: an export that publishes no `cssClass` writes no file, and a consumer that names no path never receives one." },
+        "report": { "type": "string", "description": "The reconciliation report." },
+        "handAuthored": { "type": "string", "description": "The consumer's own stylesheet, which wins the cascade (P2)." },
+        "exclusions": { "type": "string", "description": "EXCLUDED + PRIVATE name lists, for a downstream conformance checker." }
+      }
+    },
+    "exclude": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["paths"],
+      "properties": {
+        "paths": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "`\"<collection>/<variable>\"` prefixes never emitted, regardless of hidden state, and never revived by reachability (P7)."
+        }
+      }
+    },
+    "color": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["format"],
+      "properties": {
+        "format": {
+          "enum": ["rgb-slash-percent", "hex8"],
+          "description": "How an 8-digit hex renders: `#rrggbb` at full alpha else `rgb(r g b / pct)`, or the export's hex verbatim."
+        }
+      }
+    },
+    "motion": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["timingUnit", "delayAliasOf"],
+      "description": "P19 — MOTION. An EASING variable renders from the export's own curve (`cubic-bezier(…)`, `linear` for a LINEAR curve) and needs no house policy.",
+      "properties": {
+        "timingUnit": {
+          "enum": ["ms", "s"],
+          "description": "The unit a TIMING variable (`motion/duration/*`, `motion/delay/*`) publishes. The source stores seconds. `ms` republishes them as milliseconds, so a step named for its milliseconds reads in the unit its name states; `s` is the pre-0.4.0 form."
+        },
+        "delayAliasOf": {
+          "type": ["object", "null"],
+          "additionalProperties": false,
+          "required": ["delay", "duration"],
+          "description": "Ruling 2026-09-12 row 4 makes every delay step an ALIAS of the duration step of the same value, so the two can never drift. Naming the two groups lets the generator REPORT a delay the source authored as its own literal copy (`DELAY_NOT_ALIASED`). It never rewrites one: pairing them here would look identical today and silently overwrite the first delay that legitimately differs. `null` switches the check off.",
+          "properties": {
+            "delay": { "type": "string", "description": "`\"<collection>/<variable>\"` prefix of the delay ramp." },
+            "duration": { "type": "string", "description": "`\"<collection>/<variable>\"` prefix of the duration ramp it aliases." }
+          }
+        }
+      }
+    },
+    "aspect": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["ratioPaths", "descriptionGroup", "descriptionPattern"],
+      "description": "P20 — ASPECT RATIOS. The source has no aspect-ratio TYPE, so a design system authors each ratio as a STRING variable holding `a:b`. This states which variables those are, so they render as the CSS ratio `a / b` instead of a quoted string.",
+      "properties": {
+        "ratioPaths": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "`\"<collection>/<variable>\"` prefixes whose STRING variables hold a ratio (`core/aspect/`). Their values render as `a / b`; a value that is neither `a:b` nor `a/b` is a hard failure, never emitted as a quoted string. Empty derives nothing and leaves every STRING quoted."
+        },
+        "descriptionGroup": {
+          "type": ["string", "null"],
+          "description": "OPTIONAL cross-check only, never a source of values. The `\"<collection>/<variable>\"` prefix of the per-column-span HEIGHT groups that encode the same ratios in their descriptions (`layout/grid/aspect/`) — normally also in `exclude.paths`. A leaf group whose descriptions contradict the authored `ratioPaths` variable of the same name raises `ASPECT_DESCRIPTION_DISAGREES`. `null` skips the check."
+        },
+        "descriptionPattern": {
+          "type": ["string", "null"],
+          "description": "A JavaScript regular-expression source matched against those descriptions, whose first two capture groups are the ratio's antecedent and consequent."
+        }
+      }
+    },
+    "layout": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["collection", "variantAttribute", "baseMode", "breakpoints"],
+      "properties": {
+        "collection": { "type": "string", "description": "The collection whose modes are responsive breakpoints, not themes (P3)." },
+        "variantAttribute": { "type": "string", "description": "The attribute selecting a non-default layout variant." },
+        "baseMode": {
+          "enum": ["smallest-default-variant", "collection-default"],
+          "description": "Which mode seeds the unconditional base. `collection-default` is the superseded, non-mobile-first rule (P6)."
+        },
+        "breakpoints": {
+          "type": "object",
+          "additionalProperties": { "type": "number" },
+          "description": "P6.1 — MIN-WIDTH THRESHOLD policy, `{ family: px }` keyed by `breakpoints.entries[].family` (e.g. `\"lg\"`). Overrides the emitted `@media (min-width)` threshold and the matching `--breakpoint-<family>` token; a family absent from the map keeps the source sample `widthPx` unchanged. The source `device/width` samples are never rewritten by this key — required (may be `{}`) so a consumer states the policy rather than inheriting a silent default. Example: `{ md: 768, lg: 1025, xl: 1440 }` over source samples of 375/768/1280/1920."
+        }
+      }
+    },
+    "modes": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["collectionModeAttribute"],
+      "properties": {
+        "collectionModeAttribute": {
+          "type": "string",
+          "description": "Template for a multi-mode collection with no width or theme semantics. `{collection}` is the slugified collection name."
+        }
+      }
+    },
+    "themes": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["collection", "total"],
+      "properties": {
+        "collection": { "type": "string", "description": "Fallback gate: the collection whose modes are themes if the export publishes no `isTheme` flag (P9.1)." },
+        "total": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "Theme mode names that replace their siblings entirely, so a nested sibling class cannot re-point tokens under them (P10)."
+        },
+        "variants": {
+          "type": "object",
+          "additionalProperties": { "type": "object", "additionalProperties": { "type": "string" } },
+          "description": "Optional. Per total theme, a map of sibling mode name to the variant mode that replaces it while the total theme is on: `{ ocean: { dark: \"ocean-dark\" } }` selects the `ocean-dark` block by `.ocean .dark` and `.ocean.dark` and stops `ocean` claiming `dark` (P10b)."
+        }
+      }
+    },
+    "tailwind": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["namespaces", "held", "rootFontSizePx"],
+      "properties": {
+        "namespaces": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["ns"],
+            "properties": {
+              "ns": { "type": "string", "description": "The Tailwind theme namespace, e.g. `color`, `radius`, `ease`." },
+              "collection": { "type": ["string", "null"], "description": "The export collection that populates it; null means reset-only." },
+              "group": { "type": ["string", "null"], "description": "The token-name segment the namespace claims and therefore cuts off the leaf (P8.1)." },
+              "from": { "enum": ["breakpoints"], "description": "Populate from `breakpoints.entries` instead of a collection (P8.4)." },
+              "note": { "type": "string", "description": "Emitted as a comment above the namespace, and shown in the report." }
+            }
+          }
+        },
+        "held": {
+          "type": "array",
+          "items": { "type": "array", "minItems": 2, "maxItems": 2, "items": { "type": "string" } },
+          "description": "`[namespace, why]` pairs deliberately NOT reset, each with its blocker stated (P8.3)."
+        },
+        "rootFontSizePx": {
+          "type": ["number", "null"],
+          "description": "px -> rem divisor for breakpoints. null reads the export's own `units.policy.rootFontSizePx`."
+        }
+      }
+    },
+    "responsive": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["honourClasses"],
+      "properties": {
+        "honourClasses": {
+          "type": "array",
+          "items": {
+            "enum": ["viewport-width", "viewport-height", "fluid-clamp", "mode-stepped", "fixed", "sample-only"]
+          },
+          "description": "Which responsive classes may change what is emitted (P11). `mode-stepped` and `sample-only` ARE the per-mode default path, so listing them changes nothing; the other four collapse a variable's per-mode samples. An empty list pins pre-0.2.0 output exactly."
+        }
+      },
+      "description": "P11 — responsive classes."
+    },
+    "viewport": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["heightUnit", "widthUnit", "descriptionFallback", "groups"],
+      "properties": {
+        "heightUnit": { "type": "string", "description": "The unit a `viewport-height` fraction is emitted in, e.g. `dvh`." },
+        "widthUnit": { "type": "string", "description": "The unit a `viewport-width` fraction is emitted in, e.g. `vw`." },
+        "descriptionFallback": { "type": "boolean", "description": "Read the `\"N% of screen height|width\"` description convention as a viewport signal (P11)." },
+        "groups": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "Variable-name prefixes the consumer declares viewport-relative. A WHITELIST: only these variables may be emitted in viewport units, whatever the export states — a stated fraction outside every prefix keeps its per-mode samples and is reported as `VIEWPORT_OUTSIDE_GROUPS`. A member matching a prefix with neither a `responsive` field nor a matching description also stays px, reported as `VIEWPORT_UNFLAGGED`. An empty list opts out of the gate entirely."
+        }
+      },
+      "description": "P11 — how a viewport fraction becomes CSS."
+    },
+    "aliases": {
+      "type": "object",
+      "additionalProperties": { "type": "string" },
+      "description": "P12 — `\"<name pattern>\": \"<target pattern>\"`, each ending in exactly one `*`, expanded over the emitted token leaves into a `:root` alias block. A collision with a generated or hand-authored name is a hard failure."
+    },
+    "styles": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["emit"],
+      "description": "P21 — how a style class is written to `paths.styles` (schema 12+, whenever a class is emitted at all).",
+      "properties": {
+        "emit": {
+          "enum": ["utility", "class"],
+          "description": "`utility` (house default) writes every style as `@utility <name> { … }` — a Tailwind v4 utility, reachable from a consumer's own `@apply`, living in the utilities layer under the normal cascade. `class` writes the bare `<selector> { … }` a plain class rule (0.5.0 behaviour): unreachable by `@apply` and unlayered."
+        }
+      }
+    },
+    "conform": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "allowNames": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "P16 — custom-property names the consumer legitimately declares outside the export (`--font-brand`: this package asks consumers to supply their own font face). An allowed name never raises `UNKNOWN_NAME`. It is not a mute button: a name declared in the consumer's own stylesheet is still `LOCAL_ONLY`."
+        }
+      },
+      "description": "P16 — the conformance check's policy. Optional: a config that omits it allows nothing, which is the pre-0.3.1 behaviour."
+    },
+    "report": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["title", "policyRef", "parity", "colourCollections", "notes"],
+      "properties": {
+        "title": { "type": "string" },
+        "policyRef": { "type": "string", "description": "Where the consumer's human-readable policy write-up lives." },
+        "parity": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["title", "namePrefix"],
+          "properties": {
+            "title": { "type": "string" },
+            "namePrefix": { "type": "string", "description": "The scale §1 spot-checks against the hand-authored file." }
+          }
+        },
+        "colourCollections": { "type": "array", "items": { "type": "string" } },
+        "notes": {
+          "type": "object",
+          "description": "House narrative, interpolated into the report with `{{name}}` placeholders. Every key is optional; an absent one leaves its paragraph empty.",
+          "additionalProperties": { "type": "string" }
+        }
+      }
+    },
+    "header": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["regenerateCommand"],
+      "properties": {
+        "regenerateCommand": { "type": "string", "description": "Printed into every generated file, so a reader knows how to reproduce it." }
+      }
+    }
+  }
+}

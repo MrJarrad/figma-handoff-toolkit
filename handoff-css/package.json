@@ -1,0 +1,65 @@
+{
+  "name": "handoff-css",
+  "version": "0.18.0",
+  "description": "Turn a design system's Design Handoff export (today read from Figma) into production-ready CSS custom properties, style classes, a Tailwind v4 @theme bridge and a reconciliation report.",
+  "license": "MIT",
+  "type": "module",
+  "bin": {
+    "handoff-css": "bin/handoff-css.mjs"
+  },
+  "exports": {
+    ".": "./src/index.mjs",
+    "./color-engine": "./src/color-engine/index.mjs",
+    "./schema": "./schema/config.schema.json",
+    "./schema/export": "./schema/design-system-handoff.schema.json",
+    "./schema/export/v12plus": "./schema/design-system-handoff.v12plus.schema.json",
+    "./schema/brief": "./schema/design-handoff.v10.schema.json",
+    "./schema/brief/v11": "./schema/design-handoff.v11.schema.json",
+    "./schema/brief/v12": "./schema/design-handoff.v12.schema.json",
+    "./schema/brief/v13": "./schema/design-handoff.v13.schema.json",
+    "./schema/brief/v14": "./schema/design-handoff.v14.schema.json",
+    "./schema/brief/v15": "./schema/design-handoff.v15.schema.json",
+    "./schema/brief/v16": "./schema/design-handoff.v16.schema.json",
+    "./schema/brief/v17": "./schema/design-handoff.v17.schema.json",
+    "./schema/brief/v18": "./schema/design-handoff.v18.schema.json",
+    "./schema/profile": "./schema/system-profile.v1.schema.json",
+    "./schema/component-profile": "./schema/component-profile.v2.schema.json",
+    "./schema/component-profile/v1": "./schema/component-profile.v1.schema.json",
+    "./schema/resolve-component-need": "./schema/resolve-component-need.v1.schema.json",
+    "./schema/link-run": "./schema/design-handoff-link-run.v1.schema.json",
+    "./schema/resolve-need": "./schema/resolve-need.v1.schema.json",
+    "./schema/resolve-report": "./schema/resolve-report.v1.schema.json",
+    "./schema/ramp-proposal": "./schema/ramp-proposal.v1.schema.json"
+  },
+  "files": [
+    "bin",
+    "src",
+    "scripts",
+    "schema",
+    "docs",
+    "skills",
+    "AGENTS.md",
+    "README.md"
+  ],
+  "scripts": {
+    "test": "node --test 'test/**/*.test.mjs'",
+    "validate": "node bin/handoff-css.mjs validate",
+    "skills": "node scripts/build-skill-adapters.mjs",
+    "skills:check": "node scripts/build-skill-adapters.mjs --check"
+  },
+  "keywords": [
+    "figma",
+    "design-tokens",
+    "css-custom-properties",
+    "tailwindcss",
+    "design-system"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "ajv": "^8.20.0",
+    "ajv-formats": "^3.0.1",
+    "culori": "4.0.2"
+  }
+}

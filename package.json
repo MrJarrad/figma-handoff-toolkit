@@ -1,0 +1,20 @@
+{
+  "name": "figma-agent-handoff-toolkit",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Figma to code handoff for coding agents: two Figma plugins, a link-run export script, the handoff-css generator and the handoff-to-code agent skill.",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "setup": "npm install --no-audit --no-fund --prefix handoff-css && npm install --no-audit --no-fund --prefix handoff/design-handoff-script && npm install --no-audit --no-fund --prefix handoff/design-system-handoff",
+    "test": "node --test 'test/**/*.test.mjs'",
+    "skills:sync": "node scripts/sync-skill.mjs",
+    "skills:check": "node scripts/sync-skill.mjs --check",
+    "install-skill": "node scripts/install-skill.mjs",
+    "sources:check": "scripts/sync-sources.sh --check",
+    "sources:sync": "scripts/sync-sources.sh"
+  }
+}

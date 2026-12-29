@@ -1,0 +1,263 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://handoff-css/schema/design-system-handoff.v12plus.schema.json",
+  "title": "design-system-handoff, schema 12–20",
+  "description": "Schema 12+ = the 8–20 base document (`design-system-handoff.schema.json`, referenced below) PLUS the four structures schema 12 introduces and this generator now reads by name: `styles.*[].cssClass` (P21), `styles.TEXT[].typeRamp` (type ramp v2), a STRING variable's `fontWeightNumeric` (P22), and `cssCustomPropertySheets` (the export's own `:root`/theme blocks, cross-checked and never emitted). Stating them here rather than in the base keeps a schema 8-11 export validating exactly as it did before: those exports do not carry these fields, and requiring them there would fail a document that is still correct for its own version. `validate-export.mjs` dispatches on `schemaVersion`. Schema 18 adds `specs[]` and `builtReference[]` (present only when the file has them); schema 20 adds `components[]` (every component and component set the file defines, once each; variants are not listed) and `counts.components`, present only when the file defines one; schema 19 adds `annotations` (categories, and each node's annotations by node id) and `mixedStrokeCaps[]` (node ids), what the REST API cannot read, for the link-run Design handoff script (source-repo PRs #28/#30).",
+  "$comment": "The top level is closed. Every key a schema 12–20 export writes is named here (its shape, where it has one, is in the allOf documents), so a field the plugin adds without a new schemaVersion fails validate instead of passing unread.",
+  "properties": { "annotations": true, "artifact": true, "artifactFilename": true, "breakpoints": true, "builtReference": true, "changes": true, "collections": true, "compatibility": true, "components": true, "contentHash": true, "contentHashPolicy": true, "counts": true, "cssCustomPropertySheets": true, "documentName": true, "exportVersion": true, "expressions": true, "figma": true, "fingerprint": true, "generatedAt": true, "globalUsage": true, "mixedStrokeCaps": true, "mode": true, "naming": true, "policies": true, "schema": true, "schemaChangeNote": true, "schemaVersion": true, "specs": true, "styleSummaries": true, "styles": true, "textStyleInheritance": true, "units": true, "validation": true },
+  "unevaluatedProperties": false,
+  "allOf": [
+    { "$ref": "https://handoff-css/schema/design-system-handoff.schema.json" },
+    {
+      "type": "object",
+      "required": ["schemaVersion", "styles", "cssCustomPropertySheets"],
+      "if": { "required": ["components"] },
+      "then": { "properties": { "schemaVersion": { "minimum": 20 } } },
+      "properties": {
+        "schemaVersion": { "enum": [12, 13, 14, 15, 16, 17, 18, 19, 20] },
+        "styles": {
+          "type": "object",
+          "required": ["PAINT", "TEXT", "EFFECT", "GRID"],
+          "properties": {
+            "PAINT": { "type": "array", "items": { "$ref": "#/$defs/style" } },
+            "TEXT": { "type": "array", "items": { "$ref": "#/$defs/textStyle" } },
+            "EFFECT": { "type": "array", "items": { "$ref": "#/$defs/style" } },
+            "GRID": { "type": "array", "items": { "$ref": "#/$defs/style" } }
+          }
+        },
+        "specs": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "name", "markdown"],
+            "properties": {
+              "id": { "type": "string" },
+              "name": { "type": "string" },
+              "markdown": { "type": ["string", "null"] },
+              "markdownUnavailable": { "type": "string" }
+            }
+          }
+        },
+        "builtReference": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "name", "type"],
+            "properties": { "id": { "type": "string" }, "name": { "type": "string" }, "type": { "type": "string" } }
+          }
+        },
+        "annotations": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["categories", "nodes"],
+          "properties": {
+            "categories": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["id", "label"],
+                "properties": { "id": { "type": "string" }, "label": { "type": "string" }, "color": { "type": "string" } }
+              }
+            },
+            "nodes": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["label", "labelMarkdown", "categoryId", "properties"],
+                  "properties": {
+                    "label": { "type": "string" },
+                    "labelMarkdown": { "type": ["string", "null"] },
+                    "categoryId": { "type": ["string", "null"] },
+                    "properties": {
+                      "type": "array",
+                      "items": { "type": "object", "required": ["type"], "properties": { "type": { "type": "string" } } }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "components": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "name", "kind", "page", "properties"],
+            "properties": {
+              "id": { "type": "string" },
+              "name": { "type": "string" },
+              "kind": { "enum": ["set", "component"] },
+              "page": { "type": "string" },
+              "properties": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["name", "type", "defaultValue", "options"],
+                  "properties": {
+                    "name": { "type": "string" },
+                    "type": { "type": "string" },
+                    "defaultValue": { "type": ["string", "number", "boolean", "null"] },
+                    "options": { "type": "array", "items": { "type": "string" } }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "mixedStrokeCaps": { "type": "array", "items": { "type": "string" } },
+        "cssCustomPropertySheets": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["selector", "collectionName", "modeId", "modeName", "declarations"],
+            "properties": {
+              "selector": { "type": "string" },
+              "theme": { "type": ["string", "null"] },
+              "collectionName": { "type": "string" },
+              "modeId": { "type": "string" },
+              "modeName": { "type": "string" },
+              "declarations": { "type": "array", "items": { "type": "string" } },
+              "css": { "type": "string" }
+            }
+          }
+        },
+        "textStyleInheritance": {
+          "type": "object",
+          "description": "Style name -> `basedOn` + the properties that differ from it. Informational: P21 emits each class WHOLE from its own `cssClass`, so nothing here is inherited at build time.",
+          "additionalProperties": {
+            "type": "object",
+            "required": ["basedOn"],
+            "properties": {
+              "basedOn": { "type": "string" },
+              "diff": { "type": "object" }
+            }
+          }
+        },
+        "collections": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "variables": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": { "fontWeightNumeric": { "$ref": "#/$defs/fontWeightNumeric" } }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "cssClass": {
+      "type": "object",
+      "required": ["selector"],
+      "properties": {
+        "selector": {
+          "type": "string",
+          "description": "Emitted VERBATIM (P21). The generator never recomputes a selector from the style name.",
+          "pattern": "^\\."
+        },
+        "declarations": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "`property: value` without the trailing semicolon, in the order the class must state them. Emitted in THIS order; a style with none is reported and not emitted."
+        },
+        "variableReferences": { "type": "array", "items": { "type": "string" } },
+        "css": { "type": "string" },
+        "buildReady": { "type": "boolean" }
+      }
+    },
+    "codeSyntax": {
+      "type": "object",
+      "required": ["className"],
+      "properties": {
+        "className": { "type": "string", "pattern": "^\\." }
+      }
+    },
+    "style": {
+      "type": "object",
+      "required": ["id", "name"],
+      "properties": {
+        "id": { "type": "string" },
+        "key": { "type": "string" },
+        "name": { "type": "string", "minLength": 1 },
+        "cssClass": { "$ref": "#/$defs/cssClass" },
+        "codeSyntax": { "$ref": "#/$defs/codeSyntax" }
+      }
+    },
+    "textStyle": {
+      "type": "object",
+      "required": ["id", "name", "typeRamp"],
+      "properties": {
+        "id": { "type": "string" },
+        "key": { "type": "string" },
+        "name": { "type": "string", "minLength": 1 },
+        "cssClass": { "$ref": "#/$defs/cssClass" },
+        "codeSyntax": { "$ref": "#/$defs/codeSyntax" },
+        "typeRamp": {
+          "type": "object",
+          "required": ["policyVersion"],
+          "properties": {
+            "policyVersion": { "enum": ["2", "3"] },
+            "textDecorationDetail": { "$ref": "#/$defs/textDecorationDetail" }
+          }
+        },
+        "fontStack": { "type": "array", "items": { "type": "string" } },
+        "fontStackCss": { "type": "string" }
+      }
+    },
+    "textDecorationDetail": {
+      "type": "object",
+      "description": "Type ramp policy v3 — the underline/strikethrough geometry `buildTextDecorationDetail` (design-system-handoff plugin) adds beside `textDecoration`. `build.value`/`build.css` are present when `build.status` is `resolved`; a shared TEXT style whose sub-fields the plugin cannot read reports `unresolved` and states neither.",
+      "required": ["developerName", "status", "build"],
+      "properties": {
+        "developerName": { "const": "textDecorationDetail" },
+        "status": { "type": "string" },
+        "rawFigma": {},
+        "build": {
+          "type": "object",
+          "required": ["status"],
+          "properties": {
+            "status": { "enum": ["resolved", "unresolved"] },
+            "value": {},
+            "unit": { "const": "detail" },
+            "css": {
+              "type": "object",
+              "description": "Emitted VERBATIM into the style's `cssClass.declarations` (P21) — never recomputed here.",
+              "additionalProperties": { "type": "string" }
+            },
+            "cssProperties": { "type": "array", "items": { "type": "string" } },
+            "buildReady": { "type": "boolean" },
+            "unresolved": { "type": "array", "items": { "type": "string" } }
+          }
+        }
+      }
+    },
+    "fontWeightNumeric": {
+      "type": "object",
+      "required": ["numeric", "css", "cssProperty", "confidence"],
+      "properties": {
+        "numeric": { "type": "number" },
+        "css": {
+          "type": "string",
+          "description": "Emitted VERBATIM as the STRING variable's value (P22) — the generator never derives a weight from a font-style name."
+        },
+        "cssProperty": { "const": "font-weight" },
+        "confidence": { "type": "string" },
+        "sourceStyleName": { "type": "string" }
+      }
+    }
+  }
+}

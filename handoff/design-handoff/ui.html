@@ -1,0 +1,395 @@
+<!doctype html>
+<html>
+<head>
+  <script>
+    try { window.localStorage.getItem('x') } catch (error) {
+      const store = new Map()
+      Object.defineProperty(window, 'localStorage', { value: {
+        getItem: (key) => store.has(key) ? store.get(key) : null,
+        setItem: (key, value) => store.set(key, String(value)),
+        removeItem: (key) => store.delete(key),
+        clear: () => store.clear(),
+        key: (index) => Array.from(store.keys())[index] || null,
+        get length() { return store.size },
+      }})
+    }
+  </script>
+  <style>
+    html, body { margin: 0; padding: 0; height: auto; min-height: 0; font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 11px; line-height: 16px; }
+    #plugin-root { height: auto; }
+    body { display: block; font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 11px; line-height: 16px; color: var(--figma-color-text); background: var(--figma-color-bg); }
+    .toolbar {
+      display: flex; gap: 6px; align-items: center;
+      padding: 10px 12px;
+    }
+    .toolbar .btn { flex-shrink: 0; }
+    .toolbar-spacer { flex: 1; }
+    .toolbar-check {
+      display: flex; align-items: center; gap: 4px;
+      font-size: 11px; color: var(--figma-color-text-secondary);
+      cursor: pointer; user-select: none; flex-shrink: 0;
+    }
+    .toolbar-check input[type=checkbox] {
+      margin: 0; cursor: pointer; width: 14px; height: 14px;
+      appearance: none; border: 1px solid var(--figma-color-border-strong, var(--figma-color-border)); border-radius: 3px; background: var(--figma-color-bg); vertical-align: middle;
+    }
+    .toolbar-check input[type=checkbox]:checked {
+      background: var(--figma-color-bg-brand); border-color: var(--figma-color-bg-brand);
+      background-image: url('data:image/svg+xml;utf8,<svg viewBox="0 0 12 12" xmlns="http://www.w3.org/2000/svg"><path d="M 2 6 L 5 9 L 10 3" stroke="white" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>');
+      background-size: 10px; background-repeat: no-repeat; background-position: center;
+    }
+    .toolbar-check input[type=checkbox]:focus-visible {
+      outline: 2px solid var(--figma-color-border-selected); outline-offset: 1px;
+    }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center;
+      height: 24px; padding: 0 8px; border-radius: 4px;
+      font-family: inherit; font-size: 11px; font-weight: 500; line-height: 24px;
+      cursor: pointer; border: none; white-space: nowrap;
+    }
+    .btn-primary {
+      background: var(--figma-color-bg-brand); color: var(--figma-color-text-onbrand);
+    }
+    .btn-primary:hover:not(:disabled) { background: var(--figma-color-bg-brand-hover); }
+    .btn-primary:disabled {
+      background: var(--figma-color-bg-disabled); color: var(--figma-color-text-disabled);
+      cursor: default;
+    }
+    .btn-secondary {
+      background: transparent; color: var(--figma-color-text);
+      border: 1px solid var(--figma-color-border);
+    }
+    .btn-secondary:hover:not(:disabled) { background: var(--figma-color-bg-hover); }
+    .btn-secondary:disabled {
+      color: var(--figma-color-text-disabled); border-color: var(--figma-color-border-disabled);
+      cursor: default;
+    }
+    .warning-list {
+      list-style: none; margin: 0; padding: 0;
+    }
+    .warning-item {
+      display: flex; align-items: baseline; gap: 6px;
+      padding: 4px 0; font-size: 11px; line-height: 1.4;
+      color: var(--figma-color-text);
+      border-bottom: 1px solid var(--figma-color-border-onselected-secondary, rgba(0,0,0,0.06));
+    }
+    .warning-item:last-child { border-bottom: none; }
+    .warning-badge {
+      flex-shrink: 0; font-size: 10px; font-weight: 600;
+      color: var(--figma-color-text-warning, #b35900);
+      background: var(--figma-color-bg-warning-tertiary, #fff3e0);
+      padding: 1px 5px; border-radius: 3px;
+    }
+    .warning-link {
+      color: var(--figma-color-text-brand, #0d99ff);
+      text-decoration: none; cursor: pointer;
+    }
+    .warning-link:hover { text-decoration: underline; }
+    .warning-prop { color: var(--figma-color-text-secondary); }
+    .screenshot-cell { min-width: 0; }
+    .screenshot-thumb {
+      width: 100%; padding-bottom: 100%; /* forces 1:1 square */
+      position: relative; overflow: hidden;
+      border-radius: 4px;
+      border: 1px solid var(--figma-color-border);
+      background: var(--figma-color-bg-secondary);
+    }
+    .screenshot-thumb img {
+      position: absolute; top: 0; left: 0;
+      width: 100%; height: 100%;
+      object-fit: cover; display: block;
+    }
+    .screenshot-label {
+      font-size: 9px; line-height: 1.2;
+      color: var(--figma-color-text-secondary);
+      margin-top: 3px;
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    }
+    .code-block {
+      width: 100%; box-sizing: border-box;
+      font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+      font-size: 11px; line-height: 16px;
+      background: var(--figma-color-bg-secondary);
+      color: var(--figma-color-text);
+      border: 1px solid var(--figma-color-border);
+      border-radius: 4px;
+      padding: 8px;
+      white-space: pre-wrap;
+      word-break: break-word;
+      overflow-y: auto;
+      max-height: 400px;
+      resize: vertical;
+      tab-size: 2;
+      margin: 0;
+    }
+  </style>
+</head>
+<body>
+  <div id="plugin-root">
+    <div class="toolbar">
+      <button class="btn btn-primary" id="action-brief" type="submit" disabled>Select a frame</button>
+      <label class="toolbar-check"><input type="checkbox" id="variables-check" checked> Use Variables</label>
+      <span class="toolbar-spacer"></span>
+      <button class="btn btn-secondary" id="export-btn" style="display:none">Export</button>
+    </div>
+    <div id="screenshots-group" style="display:none; padding: 0 12px 8px;">
+      <div style="font-size: 11px; font-weight: 600; margin-bottom: 6px; color: var(--figma-color-text);" id="screenshots-title">Screenshots</div>
+      <div id="screenshots-container" style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px;"></div>
+    </div>
+    <div id="output-group" style="display:none; padding: 0 12px 8px;">
+      <pre class="code-block" id="output"></pre>
+
+    </div>
+    <div id="warnings-group" style="display:none; padding: 0 12px 10px;">
+      <div style="font-size: 11px; font-weight: 600; margin-bottom: 4px; color: var(--figma-color-text);" id="warnings-title"></div>
+      <ul class="warning-list" id="warnings-list"></ul>
+    </div>
+  </div>
+  <script>
+    let lastReportedHeight = 0
+    let resizeRaf = 0
+    let currentBriefText = ''
+    let currentJsonText = ''
+    let currentFileName = 'design-handoff'
+    let activeRunId = 0
+    let hasFreshResult = false
+
+    function reportHeight() {
+      const root = document.getElementById('plugin-root')
+      if (!root) return
+      const h = Math.ceil(root.getBoundingClientRect().height)
+      if (h && h !== lastReportedHeight) {
+        lastReportedHeight = h
+        parent.postMessage({ pluginMessage: { type: 'resize', height: h } }, '*')
+      }
+    }
+
+    const pluginRoot = document.getElementById('plugin-root')
+    if (pluginRoot && typeof ResizeObserver !== 'undefined') {
+      new ResizeObserver(() => {
+        if (resizeRaf) cancelAnimationFrame(resizeRaf)
+        resizeRaf = requestAnimationFrame(reportHeight)
+      }).observe(pluginRoot)
+    }
+
+    document.getElementById('action-brief').addEventListener('click', () => {
+      activeRunId += 1
+      hasFreshResult = false
+      const variables = document.getElementById('variables-check').checked
+      const action = document.getElementById('action-brief')
+      const exportButton = document.getElementById('export-btn')
+      action.setAttribute('disabled', '')
+      action.textContent = 'Generating...'
+      exportButton.setAttribute('disabled', '')
+      exportButton.style.display = 'none'
+      currentBriefText = ''
+      currentJsonText = ''
+      parent.postMessage({ pluginMessage: { type: 'action', id: 'brief', variables, runId: activeRunId } }, '*')
+    })
+
+    // ZIP creation — same implementation as Design System Handoff
+    function crc32(bytes) {
+      let crc = 0xFFFFFFFF
+      for (const byte of bytes) {
+        crc ^= byte
+        for (let bit = 0; bit < 8; bit += 1) crc = (crc >>> 1) ^ (0xEDB88320 & -(crc & 1))
+      }
+      return (crc ^ 0xFFFFFFFF) >>> 0
+    }
+    function writeUint16(view, offset, value) { view.setUint16(offset, value, true) }
+    function writeUint32(view, offset, value) { view.setUint32(offset, value, true) }
+    function zipFiles(files) {
+      const encoder = new TextEncoder()
+      const dosEpochDate = 0x0021
+      const entries = files.map((file) => {
+        const name = encoder.encode(file.name)
+        const content = encoder.encode(file.content)
+        return { name, content, crc: crc32(content), localOffset: 0 }
+      })
+      const localSize = entries.reduce((size, entry) => size + 30 + entry.name.length + entry.content.length, 0)
+      const centralSize = entries.reduce((size, entry) => size + 46 + entry.name.length, 0)
+      const bytes = new Uint8Array(localSize + centralSize + 22)
+      const view = new DataView(bytes.buffer)
+      let offset = 0
+      for (const entry of entries) {
+        entry.localOffset = offset
+        writeUint32(view, offset, 0x04034B50)
+        writeUint16(view, offset + 4, 20)
+        writeUint16(view, offset + 6, 0x0800)
+        writeUint16(view, offset + 8, 0)
+        writeUint16(view, offset + 12, dosEpochDate)
+        writeUint32(view, offset + 14, entry.crc)
+        writeUint32(view, offset + 18, entry.content.length)
+        writeUint32(view, offset + 22, entry.content.length)
+        writeUint16(view, offset + 26, entry.name.length)
+        bytes.set(entry.name, offset + 30)
+        bytes.set(entry.content, offset + 30 + entry.name.length)
+        offset += 30 + entry.name.length + entry.content.length
+      }
+      const centralOffset = offset
+      for (const entry of entries) {
+        writeUint32(view, offset, 0x02014B50)
+        writeUint16(view, offset + 4, 20)
+        writeUint16(view, offset + 6, 20)
+        writeUint16(view, offset + 8, 0x0800)
+        writeUint16(view, offset + 10, 0)
+        writeUint16(view, offset + 14, dosEpochDate)
+        writeUint32(view, offset + 16, entry.crc)
+        writeUint32(view, offset + 20, entry.content.length)
+        writeUint32(view, offset + 24, entry.content.length)
+        writeUint16(view, offset + 28, entry.name.length)
+        writeUint32(view, offset + 42, entry.localOffset)
+        bytes.set(entry.name, offset + 46)
+        offset += 46 + entry.name.length
+      }
+      writeUint32(view, offset, 0x06054B50)
+      writeUint16(view, offset + 8, entries.length)
+      writeUint16(view, offset + 10, entries.length)
+      writeUint32(view, offset + 12, centralSize)
+      writeUint32(view, offset + 16, centralOffset)
+      return bytes
+    }
+
+    function downloadZip() {
+      const files = [{ name: currentFileName + '.md', content: currentBriefText }]
+      if (currentJsonText) files.push({ name: currentFileName + '.json', content: currentJsonText })
+      const bytes = zipFiles(files)
+      const blob = new Blob([bytes], { type: 'application/zip' })
+      const url = URL.createObjectURL(blob)
+      const link = document.createElement('a')
+      link.href = url
+      link.download = currentFileName + '.zip'
+      document.body.appendChild(link)
+      link.click()
+      document.body.removeChild(link)
+      URL.revokeObjectURL(url)
+    }
+
+    document.getElementById('export-btn').addEventListener('click', () => {
+      if (!hasFreshResult) return
+      downloadZip()
+      const btn = document.getElementById('export-btn')
+      btn.textContent = 'ZIP exported!'
+      setTimeout(() => { btn.textContent = 'Export' }, 1500)
+    })
+
+    function renderWarnings(warnings) {
+      const group = document.getElementById('warnings-group')
+      const title = document.getElementById('warnings-title')
+      const list = document.getElementById('warnings-list')
+      list.innerHTML = ''
+
+      if (!warnings || warnings.length === 0) {
+        group.style.display = 'none'
+        return
+      }
+
+      title.textContent = '⚠ ' + warnings.length + ' unbound raw value' + (warnings.length === 1 ? '' : 's')
+      group.style.display = ''
+
+      for (const w of warnings) {
+        const li = document.createElement('li')
+        li.className = 'warning-item'
+
+        const badge = document.createElement('span')
+        badge.className = 'warning-badge'
+        badge.textContent = w.value
+
+        const prop = document.createElement('span')
+        prop.className = 'warning-prop'
+        prop.textContent = w.property
+
+        const link = document.createElement('a')
+        link.className = 'warning-link'
+        link.textContent = w.node
+        link.href = '#'
+        link.addEventListener('click', (e) => {
+          e.preventDefault()
+          parent.postMessage({ pluginMessage: { type: 'navigate', nodeId: w.nodeId } }, '*')
+        })
+
+        li.appendChild(badge)
+        li.appendChild(prop)
+        li.appendChild(link)
+        list.appendChild(li)
+      }
+    }
+
+    window.onmessage = (event) => {
+      const msg = event.data && event.data.pluginMessage
+      if (!msg) return
+      if (msg.type === 'set-output') {
+        if (msg.runId !== activeRunId) return
+        const action = document.getElementById('action-brief')
+        action.removeAttribute('disabled')
+        action.textContent = 'Generate handoff'
+        currentBriefText = msg.text
+        currentJsonText = msg.jsonText || ''
+        if (msg.fileName) currentFileName = msg.fileName
+        document.getElementById('output').textContent = msg.displayText || msg.text
+        document.getElementById('output-group').style.display = ''
+        hasFreshResult = !msg.error && !!msg.jsonText
+        const exportButton = document.getElementById('export-btn')
+        exportButton.style.display = hasFreshResult ? '' : 'none'
+        if (hasFreshResult) exportButton.removeAttribute('disabled')
+        else exportButton.setAttribute('disabled', '')
+
+        // Render screenshot thumbnails
+        const ssContainer = document.getElementById('screenshots-container')
+        const ssGroup = document.getElementById('screenshots-group')
+        const ssTitle = document.getElementById('screenshots-title')
+        ssContainer.innerHTML = ''
+        if (msg.screenshots && msg.screenshots.length > 0) {
+          ssGroup.style.display = ''
+          ssTitle.textContent = 'Screenshots (' + msg.screenshots.length + ')' + (msg.screenshotFailures && msg.screenshotFailures.length ? ' — ' + msg.screenshotFailures.length + ' failed: ' + msg.screenshotFailures.map(f => f.name).join(', ') : '')
+          for (const ss of msg.screenshots) {
+            const cell = document.createElement('div')
+            cell.className = 'screenshot-cell'
+            const thumb = document.createElement('div')
+            thumb.className = 'screenshot-thumb'
+            const img = document.createElement('img')
+            img.src = 'data:image/png;base64,' + ss.base64
+            img.alt = ss.name
+            thumb.appendChild(img)
+            const label = document.createElement('div')
+            label.className = 'screenshot-label'
+            label.textContent = ss.name
+            label.title = ss.name
+            cell.appendChild(thumb)
+            cell.appendChild(label)
+            ssContainer.appendChild(cell)
+          }
+        } else if (msg.screenshotFailures && msg.screenshotFailures.length) {
+          ssGroup.style.display = ''
+          ssTitle.textContent = 'Screenshots: 0 exported, ' + msg.screenshotFailures.length + ' failed — ' + msg.screenshotFailures.map(f => f.name + ' (' + f.reason + ')').join('; ')
+        } else {
+          ssGroup.style.display = 'none'
+        }
+        return
+      }
+      if (msg.type === 'set-warnings') {
+        if (msg.runId !== activeRunId) return
+        renderWarnings(msg.warnings)
+        return
+      }
+    }
+
+    window.addEventListener('message', (event) => {
+      const msg = event.data && event.data.pluginMessage
+      if (!msg || msg.type !== 'action-state' || !msg.actions) return
+      const a = msg.actions['brief']
+      const button = document.getElementById('action-brief')
+      if (a && button) {
+        if (!hasFreshResult && button.textContent === 'Generating...') return
+        if (a.enabled === false) {
+          button.setAttribute('disabled', '')
+          button.textContent = 'Select a frame'
+        } else {
+          button.removeAttribute('disabled')
+          button.textContent = 'Generate handoff'
+        }
+      }
+    })
+  </script>
+</body>
+</html>

@@ -1,0 +1,7 @@
+{
+  "name": "handoff-toolkit",
+  "description": "Build code from a Figma Design Handoff export: the handoff-to-code skill, which treats the export as the contract and returns a deviation table.",
+  "version": "1.0.0",
+  "author": { "name": "Jarrad" },
+  "license": "MIT"
+}

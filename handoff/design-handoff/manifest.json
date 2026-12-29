@@ -1,0 +1,18 @@
+{
+  "name": "Design handoff",
+  "id": "dc3ab240-0835-4446-958a-66d242c837b3",
+  "api": "1.0.0",
+  "main": "code.js",
+  "documentAccess": "dynamic-page",
+  "enablePrivatePluginApi": true,
+  "editorType": [
+    "figma"
+  ],
+  "relaunchButtons": [
+    {
+      "command": "dc3ab240-0835-4446-958a-66d242c837b3",
+      "name": "Design handoff"
+    }
+  ],
+  "ui": "ui.html"
+}

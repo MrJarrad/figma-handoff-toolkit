@@ -1,0 +1,22 @@
+{
+  "name": "design-system-handoff-dev",
+  "version": "0.2.0",
+  "description": "Design system handoff — local dev build of the Figma library plugin (id b363c2e7-ed4d-4d76-bee7-c1b3d871fb5b)",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "watch": "node build.mjs --watch",
+    "typecheck": "tsc --noEmit",
+    "test": "node test/compose-color-pair.test.mjs && node test/annotations.test.mjs && node test/components.test.mjs && node test/shipped-text.test.mjs && node ../design-handoff/test/specs-and-built-reference.test.mjs"
+  },
+  "devDependencies": {
+    "@figma/plugin-typings": "^1.100.0",
+    "esbuild": "^0.24.0",
+    "handoff-css": "file:../../handoff-css",
+    "typescript": "^5.6.0"
+  },
+  "allowScripts": {
+    "esbuild@0.24.2": true
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "name": "handoff",
+  "version": "0.1.0",
+  "description": "Local dev builds of the Design handoff and Design system handoff Figma plugins — see README.md.",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "npm run build --prefix design-handoff && npm run build --prefix design-system-handoff",
+    "typecheck": "npm run typecheck --prefix design-handoff && npm run typecheck --prefix design-system-handoff"
+  }
+}

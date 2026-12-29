@@ -1,0 +1,17 @@
+{
+  "name": "Design system handoff",
+  "id": "b363c2e7-ed4d-4d76-bee7-c1b3d871fb5b",
+  "api": "1.0.0",
+  "main": "code.js",
+  "documentAccess": "dynamic-page",
+  "editorType": [
+    "figma"
+  ],
+  "relaunchButtons": [
+    {
+      "command": "b363c2e7-ed4d-4d76-bee7-c1b3d871fb5b",
+      "name": "Design system handoff"
+    }
+  ],
+  "ui": "ui.html"
+}
