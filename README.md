@@ -1,8 +1,14 @@
 # Figma Agent Handoff Toolkit
 
-Give your coding agent a link to a Figma layer and it builds it from your design system. Every value comes from one of your tokens, and anything it can't match comes back to you as a short list, so you always know where the code and the design part ways.
+A toolkit for carrying design decisions from Figma into the code an AI agent builds.
 
-It works with Claude Code and Cursor, and with any codebase that reads CSS custom properties, including Tailwind v4.
+A Figma link gives a coding agent something to work from, but the design system and the decisions behind it can get lost along the way. The Toolkit reads the layer through Figma's MCP server and combines it with a design system export to write a brief. That brings the layer's copy, annotations and pinned measurements into the same handoff as its tokens and component specs.
+
+It can generate CSS from Figma variables and styles, or match them to tokens and components already in the codebase. You approve the matches once and later handoffs reuse them. When the design leaves something open, the agent asks about it and suggests an answer. Once the build is ready, it shows where the code differs from Figma and why.
+
+The layer is read live because Figma's API leaves out details such as pinned measurements and formatted notes. Large layers arrive in numbered pieces, and the script stops if one is missing so the agent never builds from part of a design. The CSS generator runs on Node.js and can be run again as a check, to show when the code no longer matches the export.
+
+Works with Claude Code and Cursor, and with any codebase that reads CSS custom properties, including Tailwind v4. Open source under the MIT licence.
 
 ## What you'll do
 
