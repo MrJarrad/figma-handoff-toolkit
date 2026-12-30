@@ -316,7 +316,7 @@ handoff-css validate design-handoff-overlay.json design-handoff-overlay.md \
 The spec index is a markdown table with `file key | spec node id | spec | path` columns; the
 path is a markdown link, resolved against the index's own folder. Each listed spec's file is
 printed under the `(set)` line (`specs[]` in `--json`). Brief schemas v13 (catch-up) and v14
-(`specs[]`, `builtReference[]`) validate the script's and the plugin's current exports.
+(`specs[]`, `builtReference[]`) validate the current layer briefs.
 
 ### `conform` — does the built CSS honour the pair?
 
@@ -365,7 +365,7 @@ For each variable: every node of the layer export that binds it, the property it
 component and instance it sits in, and its exported frame. A frame's image is extracted to
 `<out>/frames/` and linked from the row. It comes from the brief: the design-handoff script
 writes each screenshot into the brief's `.md` as
-`![name](data:image/png;base64,...)` and list its `name` and `nodeId` in the layer export's
+`![name](data:image/png;base64,...)` and lists its `name` and `nodeId` in the layer export's
 `screenshots.exported`, and `bindings` matches the two by that name: the alt text is the name, followed by ` (exported at <scale>x — too large at 1x)` when the `.json` says the frame was exported below 1x (0.5, 0.25, 0.125), built from the name and scale the `.json` carries, never a prefix match. The `.md` is found by
 file name: `design-handoff-x.json` (or `.json.gz`) reads `design-handoff-x.md` (or `.md.gz`) in
 the same folder; in a zip it is the `.md` with the same name beside the `.json`. A zip may also

@@ -164,6 +164,8 @@ and carries no alt text. Video has no hash: Figma's API gives none for it.
   the brief's JSON) and is rewritten each run; an `out/` folder that git ignores loses it. A copy that cannot be read
   stops the run with its path; delete it to start fresh.
 - **Links** carry the real file key.
+- **Keyframes** are not in the brief: Figma's REST API has none. Read them with Figma MCP
+  `get_motion_context` on the layer.
 - **Annotations** come in full — category (Interaction, Development…), markdown and pinned
   properties — from the live read, joined by layer id while each label matches REST's. An annotation
   edited between the live read and the run keeps its label only, and the findings say to read again.
@@ -226,7 +228,7 @@ seconds each). Requests are batched and wait out Figma's rate limit (HTTP 429).
 ## Checking against exports made inside Figma
 
 The script was accepted because its output matched exports the same code made inside Figma:
-nothing unexplained, and nothing the script could not read. To compare one of those saved exports
+nothing unexplained, and nothing the script could not read in the layers compared. To compare one of those saved exports
 with a script export of the same layer:
 ```
 node handoff/design-handoff-script/bin/parity.mjs <plugin export .zip> <script export .json> [<recording .json>]
