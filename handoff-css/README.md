@@ -52,7 +52,7 @@ npm i -D handoff-css      # pnpm add -D handoff-css
 
 ## Quick start
 
-1. Export your design system with the Design Handoff Figma plugin and commit the
+1. Export your design system with the Design System Handoff Figma plugin and commit the
    JSON. **Vendor it** — the export is the contract, and a generator run should
    be reproducible from the repo alone.
 2. Write a `handoff.config.mjs`. Start from a complete config with
