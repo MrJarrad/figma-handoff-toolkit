@@ -11,7 +11,7 @@
       "type": "object",
       "additionalProperties": false,
       "required": ["kind"],
-      "description": "Where the design system is authored. Optional: absent reads as `figma`. Only `figma` has a reader today (a Design Handoff export); any other kind stops the run with `SOURCE_READER_NOT_BUILT` before a file is read.",
+      "description": "Where the design system is authored. Optional: absent reads as `figma`. Only `figma` has a reader today (a Design System Handoff export); any other kind stops the run with `SOURCE_READER_NOT_BUILT` before a file is read.",
       "properties": {
         "kind": {
           "enum": ["figma", "tokens-code", "storybook", "other"],

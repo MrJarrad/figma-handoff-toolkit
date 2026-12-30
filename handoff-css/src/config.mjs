@@ -97,7 +97,7 @@ const SOURCE_LABELS = { figma: "Figma", "tokens-code": "Design tokens (code)", s
 
 /**
  * Where the design system is authored, as the config states it. The one reader
- * built reads a Design Handoff export, which the Figma plugin writes, so only
+ * built reads a Design System Handoff export, which the Figma plugin writes, so only
  * `figma` has a reader. A config with no `source` is a Figma source: the field
  * is read here and never written back into the config, which keeps "no
  * defaults in the config" true while a consumer who never states it sees no
@@ -128,7 +128,7 @@ export function assertSourceBuilt(config) {
   if (!source.built) {
     fail(
       `SOURCE_READER_NOT_BUILT: source kind "${source.kind}" (${source.label}) has no reader. ` +
-        "The one reader built takes a Design Handoff export from Figma; nothing was read or written.",
+        "The one reader built takes a Design System Handoff export from Figma; nothing was read or written.",
     );
   }
 }

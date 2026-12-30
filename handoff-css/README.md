@@ -1,6 +1,6 @@
 # handoff-css
 
-Turn a design system's **Design Handoff** export (today read from Figma) into production-ready CSS: custom
+Turn a design system's export from the **Design System Handoff** Figma plugin into production-ready CSS: custom
 properties for every variable, a Tailwind v4 `@theme` bridge so utilities speak
 your names instead of Tailwind's, and a reconciliation report that tells you
 exactly what it did and what it refused to guess.
@@ -363,8 +363,8 @@ handoff-css bindings --export design-handoff-mediarow.zip --variable color/backg
 
 For each variable: every node of the layer export that binds it, the property it binds, the
 component and instance it sits in, and its exported frame. A frame's image is extracted to
-`<out>/frames/` and linked from the row. It comes from the brief: the Design Handoff plugin and
-the design-handoff script both write each screenshot into the brief's `.md` as
+`<out>/frames/` and linked from the row. It comes from the brief: the design-handoff script
+writes each screenshot into the brief's `.md` as
 `![name](data:image/png;base64,...)` and list its `name` and `nodeId` in the layer export's
 `screenshots.exported`, and `bindings` matches the two by that name: the alt text is the name, followed by ` (exported at <scale>x — too large at 1x)` when the `.json` says the frame was exported below 1x (0.5, 0.25, 0.125), built from the name and scale the `.json` carries, never a prefix match. The `.md` is found by
 file name: `design-handoff-x.json` (or `.json.gz`) reads `design-handoff-x.md` (or `.md.gz`) in

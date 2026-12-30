@@ -1,7 +1,7 @@
 {
   "name": "design-handoff-script",
   "version": "0.1.0",
-  "description": "Design handoff export from a Figma link — runs the Design handoff plugin's own export code against the Figma REST API.",
+  "description": "Design handoff export from a Figma link — runs the Design handoff export code against the Figma REST API.",
   "private": true,
   "type": "module",
   "bin": {

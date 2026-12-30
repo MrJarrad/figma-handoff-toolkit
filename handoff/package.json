@@ -1,7 +1,7 @@
 {
   "name": "handoff",
   "version": "0.1.0",
-  "description": "Local dev builds of the Design handoff and Design system handoff Figma plugins — see README.md.",
+  "description": "The Design System Handoff Figma plugin and the export code behind the link export — see README.md.",
   "private": true,
   "type": "module",
   "scripts": {

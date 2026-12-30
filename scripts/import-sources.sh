@@ -4,8 +4,8 @@
 #
 #   scripts/import-sources.sh <plugins clone> <commit> <handoff-css clone> <commit>
 #
-# Only what a user runs is copied. handoff/: both plugins (source, built code.js, manifest, UI)
-# and the export script (source, bin, README), without tests, fixtures or product briefs.
+# Only what a user runs is copied. handoff/: the Design System Handoff plugin and the
+# export code (source, built code.js, manifest, UI) and the export script (source, bin, README), without tests, fixtures or product briefs.
 # handoff-css/: the file set its package publishes (npm pack), without the house preset, its
 # fixtures, the house-flavoured skill host or the changelog; package.json is trimmed to match.
 # The export script and the Design System Handoff plugin then depend on the copy of handoff-css here. Run npm test afterwards.

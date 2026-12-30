@@ -2,7 +2,7 @@
   "name": "figma-agent-handoff-toolkit",
   "version": "1.0.0",
   "private": true,
-  "description": "Figma to code handoff for coding agents: two Figma plugins, a link-run export script, the handoff-css generator and the handoff-to-code agent skill.",
+  "description": "Figma to code handoff for coding agents: the Design System Handoff Figma plugin, a link-run export script, the handoff-css generator and the handoff-to-code agent skill.",
   "license": "MIT",
   "type": "module",
   "engines": {
