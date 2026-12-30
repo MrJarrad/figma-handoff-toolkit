@@ -4,8 +4,7 @@ The detail behind each step of `SKILL.md`: commands, flags, verdict handling and
 
 ## The export is a set, in full
 
-The Design Handoff export is made by **`design-handoff-script`** from a Figma link (the
-plugin's in-Figma export is superseded); you may run it yourself when you hold a link and a
+The Design Handoff export is made by **`design-handoff-script`** from a Figma link; you may run it yourself when you hold a link and a
 token. What belongs to the layer and REST cannot read (annotations in full, line caps, measurements,
 a section's radius, instance property order) comes from a **live read** of the layer that you make
 first, through Figma MCP — never from the Design System Handoff export. It joins one Design System
@@ -57,7 +56,7 @@ output and rows: `references/brownfield.md` § Raw values.
 
 | Input | What it is |
 | --- | --- |
-| `design-handoff-*.md` + `.json` | Layer brief: node tree, sizing chains, props, Build standards, changelog. Made by `design-handoff-script` it is exactly the plugin's; the script's own notes (**findings**, sources, asks) are beside it in `design-handoff-*.link-run.json` and `.md`, which `validate` finds on its own. A brief made before 0.16.0 holds them inside (`linkRun`). |
+| `design-handoff-*.md` + `.json` | Layer brief: node tree, sizing chains, props, Build standards, changelog. Made by `design-handoff-script` it holds the export only; the script's own notes (**findings**, sources, asks) are beside it in `design-handoff-*.link-run.json` and `.md`, which `validate` finds on its own. A brief made before 0.16.0 holds them inside (`linkRun`). |
 | `*-design-system-handoff.json` | Companion, one per source the brief lists: every variable's `codeSyntax`, mode builds, `responsiveBehavior`. |
 | `handoff.config.mjs` | Consumer policy — schema versions, viewport units, aliases, paths. |
 | Generated tokens + theme | The CSS the JSON produced — the only place a value is stated. |

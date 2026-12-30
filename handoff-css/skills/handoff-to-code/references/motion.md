@@ -2,7 +2,7 @@
 
 A brief made from a link carries the layer's prototype transitions (their duration and easing) and its
 notes. It does not carry **keyframe timelines**: Figma's REST API, which the link route reads the layer
-from, has none. The Design handoff plugin, run in Figma on the layer, does write them. When the layer you
+from, has none, so a brief never holds them. When the layer you
 are building has keyframes, or the person says it is animated, read them from Figma's own motion reader.
 
 1. **Call `get_motion_context`** on the animated layer, or on the top-level frame that holds it, with

@@ -27,8 +27,8 @@ node handoff/design-handoff-script/bin/design-handoff.mjs "<link to the layer>" 
 
 A live read of another file or layer is refused before anything is read.
 
-It writes `design-handoff-<file>-<page>-<layer>-<date-time>.md` and `.json`, exactly the plugin's
-export, and beside them `…link-run.json` and `…link-run.md`: the script's **findings**, **sources** and
+It writes `design-handoff-<file>-<page>-<layer>-<date-time>.md` and `.json`, the export
+itself, and beside them `…link-run.json` and `…link-run.md`: the script's **findings**, **sources** and
 **asks**. `validate` reads the `.link-run.json` next to the brief by itself (or name it); it names its
 brief by the brief's `contentHash`, so one made for another brief is `LINK_RUN_NOT_FOR_BRIEF`, and a
 brief that also carries `linkRun` is `LINK_RUN_TWICE`. Read the `.link-run.md` for the asks.
@@ -43,7 +43,7 @@ node handoff/design-handoff-script/bin/design-handoff.mjs --regenerate <stale br
 Give one `--live` for each chunk of the live read.
 
 It re-exports the brief's own layer against the exports given, and writes nothing when the brief
-already matches them. A plugin-made brief records no file key: add the file's link.
+already matches them. A brief made inside Figma, before briefs came from links, records no file key: add the file's link.
 
 **Vendoring a new export** — the project keeps each set in a version folder with `latest` a
 symlink to the current one:
@@ -75,7 +75,7 @@ emitted token, and SKILL.md step 3 already says what that is.
 
 ## Link-run findings — your move
 
-The script writes these in the link-run file beside the brief (a brief made before 0.16.0 has them after the plugin's sections); `validate` reports each as a warning
+The script writes these in the link-run file beside the brief (a brief made before 0.16.0 has them after the brief's own sections); `validate` reports each as a warning
 under its own code. Each one is a reported item: it gets a deviation row, and the value it
 concerns is built as the export states or not at all — never inlined from somewhere else.
 

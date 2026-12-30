@@ -1,7 +1,7 @@
 {
   "name": "design-handoff-dev",
   "version": "0.2.0",
-  "description": "Design handoff — local dev build of the Figma library plugin (id dc3ab240-0835-4446-958a-66d242c837b3)",
+  "description": "Design handoff export code, run by design-handoff-script from a Figma link",
   "private": true,
   "type": "module",
   "scripts": {

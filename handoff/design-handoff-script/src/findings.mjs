@@ -131,7 +131,7 @@ export function designSystemRuns(linkRun) {
 }
 
 export function linkRunBrief(linkRun) {
-  const lines = ['', '## Link-run findings', '', '_Checked by design-handoff-script against Figma file version ' + linkRun.fileVersion + '; not part of the plugin export._', '']
+  const lines = ['', '## Link-run findings', '', '_Checked by design-handoff-script against Figma file version ' + linkRun.fileVersion + '; not part of the brief._', '']
   if (!linkRun.findings.length) lines.push('No findings.')
   else for (const finding of linkRun.findings) lines.push('- ⚠ ' + finding.message)
   lines.push('', '**Sources:**')
@@ -144,7 +144,7 @@ export function linkRunBrief(linkRun) {
 // brief. Their text comes from the live read; the agent reads them with the brief.
 export function specsBesideBrief(specs) {
   if (!specs.length) return ''
-  const lines = ['', '## Specs that name this layer', '', '_On the same page, outside the layer. Read from the live read; not part of the plugin export. Each is a spec that names the layer in its title or text, so check it is about this layer._', '']
+  const lines = ['', '## Specs that name this layer', '', '_On the same page, outside the layer. Read from the live read; not part of the brief. Each is a spec that names the layer in its title or text, so check it is about this layer._', '']
   for (const spec of specs) lines.push('### ' + spec.name + ' (' + spec.id + ', names the layer)', '', spec.markdown, '')
   return lines.join('\n')
 }

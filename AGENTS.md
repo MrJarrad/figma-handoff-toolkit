@@ -70,7 +70,7 @@ When the person asks you to set up the toolkit in their project:
 
 | Folder | What it is |
 | --- | --- |
-| `handoff/` | The two Figma plugins and the link-run export script |
+| `handoff/` | The Design System Handoff Figma plugin, the link-run export script and the export code it runs |
 | `handoff-css/` | The generator and checker |
 | `skills/handoff-to-code/` | The agent skill, built by handoff-css (`npm run skills:sync`) |
 | `starter/` | A config to copy into a project |

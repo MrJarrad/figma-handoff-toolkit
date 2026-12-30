@@ -18,7 +18,7 @@ import { zipTextFiles } from "./zip.mjs";
 
 export const SUBCOMMANDS = ["validate", "conform", "match", "profile", "components", "resolve", "ramp", "vendor", "contrast", "bindings"];
 
-const USAGE = `handoff-css — Design Handoff export → CSS custom properties
+const USAGE = `handoff-css — Design System Handoff export → CSS custom properties
 
   handoff-css [--config <mjs>] [--input <json|zip>…] [--out <css>] [--theme <css>]
               [--report <md>] [--exclusions <json>] [--check]

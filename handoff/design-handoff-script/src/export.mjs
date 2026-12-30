@@ -111,7 +111,7 @@ export async function exportDesignHandoff({ client, fileKey, nodeId, designSyste
       const applied = applyAnswers(asks, answers)
       asks = applied.asks
       const linkRunFile = { schema: 'design-handoff-link-run', schemaVersion: 1, brief: { contentHash: exported.contentHash }, linkRun, unboundValues: unbound }
-      const linkRunMarkdown = '# Link-run notes\n\n_Written by design-handoff-script beside `' + result.fileName + '.md`; the brief itself is exactly the plugin\'s. Tied to it by content hash `' + exported.contentHash + '`._\n' + linkRunBrief(linkRun) + unboundBrief(unbound) + specsBesideBrief(live.specsNamingLayer()) + asksBrief(asks, fileKey, notChecked, applied.closed)
+      const linkRunMarkdown = '# Link-run notes\n\n_Written by design-handoff-script beside `' + result.fileName + '.md`; the brief itself holds the export only. Tied to it by content hash `' + exported.contentHash + '`._\n' + linkRunBrief(linkRun) + unboundBrief(unbound) + specsBesideBrief(live.specsNamingLayer()) + asksBrief(asks, fileKey, notChecked, applied.closed)
       return { ...result, json: JSON.stringify(exported, null, 2), markdown: result.markdown, linkRun, linkRunFile, linkRunMarkdown, asks, asksClosed: applied.closed, asksNotChecked: notChecked, state: runState, fileVersion: file.version, passes: pass }
     }
     if (misses.size > 0) {
