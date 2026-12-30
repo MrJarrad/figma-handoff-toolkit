@@ -1,14 +1,40 @@
 # Figma Agent Handoff Toolkit
 
-A toolkit for carrying design decisions from Figma into the code an AI agent builds.
+A Figma-to-code toolkit that helps design teams build with AI using their own design system.
 
-A Figma link gives a coding agent something to work from, but the design system and the decisions behind it can get lost along the way. The Toolkit reads the layer through Figma's MCP server and combines it with a design system export to write a brief. That brings the layer's copy, annotations and pinned measurements into the same handoff as its tokens and component specs.
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="images/handoff-4.png">
+  <img src="images/handoff-4.webp" alt="A page for a chair, and the design system underneath it">
+</picture>
 
-It can generate CSS from Figma variables and styles, or match them to tokens and components already in the codebase. You approve the matches once and later handoffs reuse them. When the design leaves something open, the agent asks about it and suggests an answer. Once the build is ready, it shows where the code differs from Figma and why.
+A Figma link gives a coding agent a design to work from. The Toolkit adds the context it needs to build it: which parts of the design system to reuse, what the designer specified and where there’s still a decision to make.
 
-The layer is read live because Figma's API leaves out details such as pinned measurements and formatted notes. Large layers arrive in numbered pieces, and the script stops if one is missing so the agent never builds from part of a design. The CSS generator runs on Node.js and can be run again as a check, to show when the code no longer matches the export.
+Works with Claude Code and Cursor. [Get started](https://github.com/MrJarrad/figma-handoff-toolkit#getting-started)
 
-Works with Claude Code and Cursor, and with any codebase that reads CSS custom properties, including Tailwind v4. Open source under the MIT licence.
+- **Brief the agent from a layer link.** A live read of the layer and a design system export become one build brief, covering structure, tokens, copy and specs down to formatted notes and pinned measurements. For large layers, the Toolkit checks that every part of the read is present before the agent builds.
+- **Bring the design system into code.** Generate CSS tokens, themes and style classes from Figma, or match Figma variables and components to what’s already in the codebase. The team approves those mappings once and later handoffs reuse them.
+- **Resolve gaps in the design.** The agent raises open questions with suggested answers and records any assumptions it builds with. It looks for an existing token first. If the system needs a new colour, it can propose a full ramp and show the contrast in each mode.
+
+  <picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="images/handoff-7.png">
+    <img src="images/handoff-7.webp" alt="A brand colour opening into its full ramp, with the greys under it">
+  </picture>
+
+- **Carry motion through.** The agent reads keyframes through Figma’s MCP server and applies them to the corresponding elements. With approval, it can add a decision back to the Figma layer as a note.
+
+  <picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="images/handoff-3.png">
+    <img src="images/handoff-3.webp" alt="A switch beside the curve and the time that move it" width="480">
+  </picture>
+
+- **Check the build.** The Toolkit checks the CSS against the brief, flags generated tokens that have fallen out of step with the export, and reports where the implementation differs from Figma and why.
+
+  <picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="images/handoff-6.png">
+    <img src="images/handoff-6.webp" alt="Six components checked against their design, and the one that differs put right">
+  </picture>
+
+Built with Node.js, a Figma plugin and Figma’s MCP server. Open source under the MIT licence.
 
 ## What you'll do
 
@@ -69,7 +95,7 @@ The toolkit has ten parts, each with a specific job. Here's how they fit togethe
 | Part | What it does | Where it lives |
 | --- | --- | --- |
 | **Design System Handoff plugin** (runs in Figma) | Exports every variable, style, annotation and spec from your design system, including the CSS name of each. Figma only lets plugins read variables, so this is the one part you run yourself in Figma. | `handoff/design-system-handoff/` |
-| **Design handoff plugin** (code only, you don't install it) | Its code generates the brief, and `parity.mjs` checks that the two agree. | `handoff/design-handoff/` |
+| **Brief code** | The code behind the link export. The script below runs it to write the brief, so there's nothing to install. | `handoff/design-handoff/` |
 | **Link-run export script** | Combines a Figma link, design system export and live read to generate the brief (`.md` and `.json`), plus notes alongside it (`.link-run.md` and `.link-run.json`). | `handoff/design-handoff-script/` |
 | **Live read** | Reads the layer through Figma's MCP, capturing annotations, pinned measurements, mixed line caps and spec text. Large layers are read in chunks to stay within Figma's return limit. It doesn't change anything in your file. | `handoff/design-handoff-script/live/read.js` |
 | **handoff-css** | Turns the design system export into CSS: one custom property per variable, a theme file, one class per Figma style, and a report of every warning. | `handoff-css/` |
@@ -127,8 +153,6 @@ The toolkit has ten parts, each with a specific job. Here's how they fit togethe
 Figma's API can't see annotation categories, formatted notes, pinned measurements or mixed line caps. The live read can, so changes to annotations don't require a new design system export. The live read also leaves your Figma file unchanged.
 
 If the design system export is older than a change to your variables or styles, the notes alongside the brief flag this and ask for a fresh export.
-
-The toolkit also includes a Design handoff plugin. You don't need to install it. Its code generates the brief from a link, and your agent runs it for you.
 
 ## Your first design system export
 
